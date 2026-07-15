@@ -1,0 +1,87 @@
+volumes:
+  pg-data:
+  cache-data:
+
+services:
+  am-postgres:
+    container_name: am-postgres
+    image: postgres:18.0
+    restart: on-failure
+    env_file:
+      - .env.docker
+    ports:
+      - '${POSTGRES_PORT}:${POSTGRES_PORT}'
+    environment:
+      - POSTGRES_USER=${POSTGRES_USERNAME}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - PGDATA=/var/lib/postgresql/18/main
+    volumes:
+      - pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USERNAME} -d ${POSTGRES_DB}']
+      interval: 30s
+      timeout: 3s
+      retries: 5
+
+  am-valkey:
+    image: valkey/valkey:8.1-alpine
+    container_name: am-valkey
+    restart: on-failure
+    env_file:
+      - .env.docker
+    volumes:
+      - cache-data:/data
+    ports:
+      - '${DOCKER_CACHE_PORT}:${DOCKER_CACHE_PORT}'
+    expose:
+      - '${DOCKER_CACHE_PORT}'
+    command:
+      [
+        'valkey-server',
+        '--port',
+        '${DOCKER_CACHE_PORT}',
+        '--requirepass',
+        '${DOCKER_CACHE_PASSWORD}',
+        '--appendonly',
+        'yes',
+      ]
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'valkey-cli',
+          '-a',
+          '${DOCKER_CACHE_PASSWORD}',
+          '-p',
+          '${DOCKER_CACHE_PORT}',
+          'ping',
+        ]
+      interval: 30s
+      timeout: 3s
+      retries: 5
+
+  am-backend:
+    container_name: am-backend
+    restart: on-failure
+    build:
+      context: .
+      dockerfile: docker/local/Dockerfile
+    env_file:
+      - .env.docker
+    working_dir: /app
+    volumes:
+      - ./:/app
+      - /app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=1
+      - CHOKIDAR_INTERVAL=200
+      - WATCHPACK_POLLING=true
+    command: pnpm run start:dev
+    ports:
+      - '${APP_PORT}:${APP_PORT}'
+    depends_on:
+      am-postgres:
+        condition: service_healthy
+      am-valkey:
+        condition: service_healthy

@@ -1,0 +1,16 @@
+export enum ModelErrorCode {
+  PROJECT_ID_MUST_BE_NUMBER = 'model.error.project_id.must_be_number',
+  PROJECT_ID_MIN = 'model.error.project_id.min',
+  NAME_MUST_BE_STRING = 'model.error.name.must_be_string',
+  NAME_REQUIRED = 'model.error.name.required',
+  NAME_MAX = 'model.error.name.max',
+  TYPE_INVALID = 'model.error.type.invalid',
+  SIZE_MUST_BE_NUMBER = 'model.error.size.must_be_number',
+  SIZE_MIN = 'model.error.size.min',
+  SIZE_MAX = 'model.error.size.max',
+  FILE_NAME_MUST_BE_STRING = 'model.error.file_name.must_be_string',
+  FILE_NAME_MAX = 'model.error.file_name.max',
+  LIMIT_INVALID = 'model.error.limit.invalid',
+  OFFSET_INVALID = 'model.error.offset.invalid',
+  NOT_FOUND = 'model.error.not_found',
+}
